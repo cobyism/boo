@@ -1,0 +1,50 @@
+version: 2
+
+project_name: boo
+
+before:
+  hooks:
+    - go mod tidy
+
+builds:
+  - id: boo
+    main: .
+    binary: boo
+    env:
+      - CGO_ENABLED=0
+    ldflags:
+      - -s -w -X main.version={{.Version}}
+    # Ghostty itself only ships for macOS and Linux, so boo — which shells
+    # out to the ghostty binary and reads its platform-specific config
+    # paths — is built for the same two.
+    goos:
+      - darwin
+      - linux
+    goarch:
+      - amd64
+      - arm64
+
+archives:
+  - id: boo
+    formats: [tar.gz]
+    name_template: >-
+      {{ .ProjectName }}_{{ .Version }}_{{ .Os }}_{{ .Arch }}
+    files:
+      - README.md
+      - LICENSE
+
+checksum:
+  name_template: checksums.txt
+
+changelog:
+  sort: asc
+  filters:
+    exclude:
+      - "^test:"
+      - "^ci:"
+      - "^chore:"
+
+release:
+  github:
+    owner: cobyism
+    name: boo

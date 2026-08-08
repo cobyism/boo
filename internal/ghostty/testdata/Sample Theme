@@ -1,0 +1,12 @@
+# A test theme exercising the parser's edge cases.
+palette = 0=#21222c
+palette = 1=ff5555
+palette = 15=#ffffff
+palette = 99=#123456
+palette = not-a-number=#123456
+background = 282a36
+foreground = #f8f8f2
+cursor-color = #f8f8f2
+selection-background = #44475a
+selection-foreground = #ffffff
+not-a-color-key = whatever
