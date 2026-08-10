@@ -8,29 +8,50 @@ A terminal UI for exploring and editing [Ghostty](https://ghostty.org) configura
 
 ## Requirements
 
-- Go 1.26+
 - Ghostty installed (the `ghostty` binary must be on `PATH`, or in `/Applications/Ghostty.app/Contents/MacOS/ghostty` on macOS)
 
-## Usage
+## Installation
+
+### Download a release
+
+Download the appropriate binary for your platform from the [latest release](https://github.com/cobyism/boo/releases/tag/v0.1.0):
+
+- **macOS (Apple Silicon)**: `boo_0.1.0_darwin_arm64.tar.gz`
+- **macOS (Intel)**: `boo_0.1.0_darwin_amd64.tar.gz`
+- **Linux (x86-64)**: `boo_0.1.0_linux_amd64.tar.gz`
+- **Linux (ARM)**: `boo_0.1.0_linux_arm64.tar.gz`
+
+Extract and install:
+
+```sh
+tar xzf boo_0.1.0_*.tar.gz
+sudo mv boo /usr/local/bin/
+```
+
+Then run:
+
+```sh
+boo
+```
+
+### Build from source
+
+Requirements: Go 1.26+
+
+```sh
+git clone https://github.com/cobyism/boo
+cd boo
+go build -o boo .
+./boo
+```
+
+Or use the build script (requires [`gum`](https://github.com/charmbracelet/gum) for a fancy spinner, optional):
 
 ```sh
 ./run.sh
 ```
 
-Builds the binary and launches it, showing a [`gum`](https://github.com/charmbracelet/gum) spinner while it compiles (falls back to a plain message if `gum` isn't installed).
-
-Or drive it yourself:
-
-```sh
-go run .
-```
-
-or build a binary:
-
-```sh
-go build -o boo .
-./boo
-```
+## Usage
 
 A sidebar on the left lists everything you can jump to: a curated **Quick Access** section with the settings people tweak most often, **Themes**, a flattened **Search** across every option, and then every category grouped under Appearance, Window & Session, Input, Platform, and Other.
 
