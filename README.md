@@ -12,6 +12,13 @@ A terminal UI for exploring and editing [Ghostty](https://ghostty.org) configura
 
 ## Installation
 
+### Homebrew (macOS/Linux)
+
+```sh
+brew tap cobyism/tap
+brew install boo
+```
+
 ### Download a release
 
 Download the appropriate binary for your platform from the [latest release](https://github.com/cobyism/boo/releases/tag/v0.1.0):
