@@ -4,6 +4,8 @@
 
 A terminal UI for exploring and editing [Ghostty](https://ghostty.org) configuration options and themes, built with [Bubble Tea](https://github.com/charmbracelet/bubbletea).
 
+![boo screenshot](./boo-screenshot.jpg)
+
 `boo` shells out to your installed `ghostty` binary to read its full config reference (`ghostty +show-config --default --docs`) and theme list (`ghostty +list-themes`), so the option list, defaults, and docs you see are always in sync with the Ghostty version you have installed — nothing is hardcoded or scraped.
 
 ## Requirements
@@ -65,11 +67,13 @@ A sidebar on the left lists everything you can jump to: a curated **Quick Access
 ### Keys
 
 **Sidebar**
+
 - `↑`/`↓` or `j`/`k` — move between categories (the list on the right updates live)
 - `→` / `enter` / `tab` — move focus into that category's list
 - `q` — quit
 
 **Any option/theme list**
+
 - `↑`/`↓` or `j`/`k` — navigate
 - `/` — filter
 - `enter` — open an option's detail view, or apply the selected theme
@@ -77,6 +81,7 @@ A sidebar on the left lists everything you can jump to: a curated **Quick Access
 - `q` — quit
 
 **Option detail**
+
 - `↑`/`↓` — scroll the documentation
 - `e` / `enter` — edit the value
 - `r` — reset to the built-in default (comments out any override)
