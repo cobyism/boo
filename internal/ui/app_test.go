@@ -210,7 +210,10 @@ func TestExpandedHelpFits(t *testing.T) {
 func TestThemesListDownArrow(t *testing.T) {
 	m := newTestModel(t)
 	m = resize(t, m, 100, 30)
-	m = press(t, m, "down", "enter", "down", "down", "down")
+	for !m.isThemesTab() {
+		m.treeMoveCursor(1)
+	}
+	m = press(t, m, "enter", "down", "down", "down")
 	if !m.isThemesTab() || !m.treeFocusList {
 		t.Fatalf("navigation went wrong: tab=%d focus=%v", m.currentTab, m.treeFocusList)
 	}

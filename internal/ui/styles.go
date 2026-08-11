@@ -17,6 +17,16 @@ var (
 )
 
 var (
+	appTitleStyle = lipgloss.NewStyle().
+			Bold(true).
+			Foreground(colorBg).
+			Background(colorAccent2).
+			Padding(0, 1)
+
+	appPathStyle = lipgloss.NewStyle().
+			Foreground(colorMuted).
+			Padding(0, 1)
+
 	titleBarStyle = lipgloss.NewStyle().
 			Bold(true).
 			Foreground(lipgloss.Color("#0B1120")).
@@ -92,6 +102,12 @@ var (
 	valueSetStyle     = lipgloss.NewStyle().Foreground(colorOverride).Bold(true)
 
 	descStyle = lipgloss.NewStyle().Foreground(colorSubtle)
+
+	// hintStyle carries neutral, mined-from-docs facts (platform, since,
+	// generate command); noteStyle carries gotchas worth a second look
+	// (requires restart, only affects new windows, ...).
+	hintStyle = lipgloss.NewStyle().Foreground(colorMuted)
+	noteStyle = lipgloss.NewStyle().Foreground(colorWarn)
 
 	badgeSetStyle = lipgloss.NewStyle().
 			Foreground(colorBg).

@@ -14,6 +14,7 @@ type Option struct {
 	Defaults []string // all default values; len > 1 for repeatable keys
 	Doc      string   // full doc text, blank lines preserved as \n\n
 	Summary  string   // first sentence/line of Doc, for list views
+	Hints    Hints    // best-effort facts mined from Doc; see hints.go
 }
 
 // Repeatable reports whether ghostty allows this key to be set multiple
@@ -80,6 +81,7 @@ func parseOptions(raw string) []Option {
 				Defaults: []string{value},
 				Doc:      doc,
 				Summary:  summarize(doc),
+				Hints:    computeHints(doc),
 			}
 			byKey[key] = opt
 			order = append(order, key)

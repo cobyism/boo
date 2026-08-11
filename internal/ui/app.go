@@ -4,6 +4,7 @@ package ui
 
 import (
 	"fmt"
+	"os"
 	"sort"
 	"strings"
 	"time"
@@ -161,7 +162,7 @@ func New(opts []ghostty.Option, themes []ghostty.Theme, cfg *ghostty.Config, con
 	})
 
 	tl := list.New(themeItems, themeDelegate{}, 0, 0)
-	tl.Title = "Themes"
+	tl.Title = "Theme"
 	tl.Styles.Title = titleBarStyle
 	tl.SetStatusBarItemName("theme", "themes")
 	tl.SetShowHelp(false)
@@ -201,8 +202,6 @@ func buildTreeRows(tabs []string) []treeRow {
 	var rows []treeRow
 	rows = append(rows, treeRow{label: "Quick Access", isHeader: true})
 	rows = append(rows, treeRow{label: "  Quick Access", tabIndex: catIndex["Quick Access"]})
-	rows = append(rows, treeRow{label: "Themes", isHeader: true})
-	rows = append(rows, treeRow{label: "  Themes", tabIndex: catIndex["Themes"]})
 	rows = append(rows, treeRow{label: "Search", isHeader: true})
 	rows = append(rows, treeRow{label: "  Search All", tabIndex: catIndex["Search All"]})
 
@@ -212,6 +211,11 @@ func buildTreeRows(tabs []string) []treeRow {
 			continue
 		}
 		rows = append(rows, treeRow{label: g, isHeader: true})
+		// Theme is a synthetic category (not in ghostty.Categories()), so it
+		// rides at the top of Appearance rather than through the cats loop.
+		if g == "Appearance" {
+			rows = append(rows, treeRow{label: "  Theme", tabIndex: catIndex["Themes"]})
+		}
 		for _, c := range cats {
 			rows = append(rows, treeRow{label: "  " + c, tabIndex: catIndex[c]})
 		}
@@ -316,7 +320,14 @@ func (m *Model) applySizes() {
 	m.searchList.SetSize(bodyWidth, contentListH)
 	m.themeList.SetSize(bodyWidth-themePreviewWidth(bodyWidth), contentListH)
 	m.viewport.Width = max(m.width-4, 0)
-	m.viewport.Height = max(listH-6, 0)
+	// detailHeaderRows (value line + optional hint/note lines mined from
+	// docs + trailing blank) and the panel border vary in height per
+	// option, so they're measured rather than assumed; detailSafetyMargin
+	// preserves the slack the layout already had before hint/note lines
+	// existed (2 rows beyond header+border for a hint-less, note-less
+	// option, i.e. the original hardcoded "listH-6").
+	const detailSafetyMargin = 2
+	m.viewport.Height = max(listH-m.detailHeaderRows()-panelBorderStyle.GetVerticalFrameSize()-detailSafetyMargin, 0)
 	// Bound the edit field so long values scroll horizontally inside it
 	// instead of overflowing the row ("new value:" label + prompt ≈ 16).
 	m.input.Width = max(m.width-16, 5)
@@ -365,10 +376,11 @@ func (m Model) paneBorderColor(focused bool) lipgloss.Color {
 }
 
 func (m Model) headerRows() int {
+	rows := 1 // app header (title + config path)
 	if m.screen == screenDetail {
-		return 1
+		rows++ // breadcrumb
 	}
-	return 0
+	return rows
 }
 
 func (m Model) handleKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
@@ -524,6 +536,9 @@ func (m *Model) openDetail(it optionItem) {
 	m.detailOpt = it
 	m.screen = screenDetail
 	m.editing = false
+	// The hint/note lines below depend on this option's docs, so the
+	// viewport's share of the available height can change per-option.
+	m.applySizes()
 	m.viewport.SetContent(wrapDoc(it.opt.Doc, m.viewport.Width))
 	m.viewport.GotoTop()
 }
@@ -647,9 +662,10 @@ func (m Model) View() string {
 	body = clampRows(body, m.bodyHeight)
 
 	help := m.renderHelp()
-	view := lipgloss.JoinVertical(lipgloss.Left, body, help)
+	appHeader := m.renderAppHeader()
+	view := lipgloss.JoinVertical(lipgloss.Left, appHeader, body, help)
 	if m.screen == screenDetail {
-		view = lipgloss.JoinVertical(lipgloss.Left, m.renderHeader(), body, help)
+		view = lipgloss.JoinVertical(lipgloss.Left, appHeader, m.renderHeader(), body, help)
 	}
 	return m.clampBlock(view)
 }
@@ -746,6 +762,39 @@ func (m Model) renderSidebar() string {
 	return lipgloss.JoinVertical(lipgloss.Left, lines...)
 }
 
+// renderAppHeader draws the top-of-screen bar: the "boo" title on the left
+// and the config file path being edited on the right, so it's always clear
+// where changes land. It's rendered on every screen, unlike renderHeader
+// (the detail-only breadcrumb).
+func (m Model) renderAppHeader() string {
+	title := appTitleStyle.Render("boo")
+	if m.width <= 0 {
+		return title
+	}
+
+	path := displayConfigPath(m.configPath)
+	gap := m.width - lipgloss.Width(title) - lipgloss.Width(appPathStyle.Render(path))
+	if gap < 1 {
+		avail := max(m.width-lipgloss.Width(title)-appPathStyle.GetHorizontalPadding()-1, 0)
+		path = ansi.Truncate(path, avail, "…")
+		gap = max(m.width-lipgloss.Width(title)-lipgloss.Width(appPathStyle.Render(path)), 0)
+	}
+	return title + strings.Repeat(" ", gap) + appPathStyle.Render(path)
+}
+
+// displayConfigPath abbreviates the user's home directory to "~" so the
+// header path stays short in the common case.
+func displayConfigPath(path string) string {
+	home, err := os.UserHomeDir()
+	if err != nil || home == "" {
+		return path
+	}
+	if rel, ok := strings.CutPrefix(path, home); ok {
+		return "~" + rel
+	}
+	return path
+}
+
 func (m Model) renderHeader() string {
 	title := fmt.Sprintf(" %s › %s ", m.detailOpt.opt.Category, m.detailOpt.opt.Key)
 	return tabActiveStyle.Render(title)
@@ -796,12 +845,67 @@ func (m Model) detailView() string {
 	}
 
 	valueLine = m.clampWidth(valueLine)
-	header := lipgloss.JoinVertical(lipgloss.Left, valueLine, "")
+	lines := []string{valueLine}
+	if hl := m.detailHintLine(); hl != "" {
+		lines = append(lines, m.clampWidth(hl))
+	}
+	if nl := m.detailNoteLine(); nl != "" {
+		lines = append(lines, m.clampWidth(nl))
+	}
+	lines = append(lines, "")
+	header := lipgloss.JoinVertical(lipgloss.Left, lines...)
 	// No explicit Width on the panel: lipgloss Width includes padding, so
 	// forcing it to viewport.Width would leave the content area narrower
 	// than the viewport's lines and re-wrap them, adding rows. The
 	// viewport pads its lines to its own width, which sizes the panel.
 	return lipgloss.JoinVertical(lipgloss.Left, header, panelBorderStyle.Render(m.viewport.View()))
+}
+
+// detailHintLine renders the neutral, doc-mined facts for the currently
+// open option (platform restriction, minimum version, a `ghostty
+// +list-*` command to browse valid values), or "" if the docs stated
+// none of them. Nothing here is authoritative — see ghostty.Hints.
+func (m Model) detailHintLine() string {
+	h := m.detailOpt.opt.Hints
+	var parts []string
+	if h.Platform != "" {
+		parts = append(parts, strings.ReplaceAll(h.Platform, "+", ", ")+" only")
+	}
+	if h.Since != "" {
+		parts = append(parts, "since "+h.Since)
+	}
+	if h.GenerateCmd != "" {
+		parts = append(parts, "try: "+h.GenerateCmd)
+	}
+	if len(parts) == 0 {
+		return ""
+	}
+	return hintStyle.Render(strings.Join(parts, "   ·   "))
+}
+
+// detailNoteLine renders doc-mined gotchas (requires restart, only
+// affects new windows, ...) for the currently open option, or "" if none.
+func (m Model) detailNoteLine() string {
+	notes := m.detailOpt.opt.Hints.Notes
+	if len(notes) == 0 {
+		return ""
+	}
+	return noteStyle.Render("⚠ " + strings.Join(notes, "; "))
+}
+
+// detailHeaderRows is how many rows detailView's header occupies above
+// the bordered doc panel — kept in exact sync with detailView so
+// applySizes can measure the viewport's share of the available height
+// without rendering the (styled) header just to count its lines.
+func (m Model) detailHeaderRows() int {
+	rows := 2 // value line + trailing blank
+	if m.detailHintLine() != "" {
+		rows++
+	}
+	if m.detailNoteLine() != "" {
+		rows++
+	}
+	return rows
 }
 
 func wrapDoc(doc string, width int) string {
